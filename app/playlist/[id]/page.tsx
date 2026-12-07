@@ -1,5 +1,6 @@
 "use client";
 
+import { displayTopicName } from "@/lib/topic-display";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -336,7 +337,7 @@ export default function PlaylistDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#080808] text-[#FAF9F6]">
+      <div className="min-h-screen bn-cream-page bg-[#F5F0E8] text-[#211E19]">
         <Navbar />
 
         <main className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8 lg:px-10">
@@ -353,7 +354,7 @@ export default function PlaylistDetailPage() {
     !playlist
   ) {
     return (
-      <div className="min-h-screen bg-[#080808] text-[#FAF9F6]">
+      <div className="min-h-screen bn-cream-page bg-[#F5F0E8] text-[#211E19]">
         <Navbar />
 
         <main className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8 lg:px-10">
@@ -379,7 +380,7 @@ export default function PlaylistDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#FAF9F6]">
+    <div className="min-h-screen bn-cream-page bg-[#F5F0E8] text-[#211E19]">
       <Navbar />
 
       <main>
@@ -581,8 +582,7 @@ export default function PlaylistDetailPage() {
                         {/* DETAILS */}
                         <div className="min-w-0">
                           <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#E28906]">
-                            {nugget.tag ||
-                              nugget.topic}
+                            {displayTopicName(nugget.tag || nugget.topic)}
                           </p>
 
                           <Link

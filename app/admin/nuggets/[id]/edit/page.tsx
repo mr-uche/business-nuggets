@@ -1,9 +1,13 @@
 "use client";
 
+import { displayTopicName } from "@/lib/topic-display";
 import { BIBLE_BOOKS, BIBLE_GROUPS, referenceWithBook, bibleGroupForBook, bibleBookFromReference, canonicalBibleBook } from "@/lib/bible-books";
 
 import ImageMediaPicker from "@/components/ImageMediaPicker";
 import AudioMediaInput from "@/components/AudioMediaInput";
+import R2ImagePicker from "@/components/R2ImagePicker";
+import R2MediaMatchStatus from "@/components/R2MediaMatchStatus";
+import { useR2MediaAutoMatch } from "@/lib/use-r2-media-auto-match";
 import { useR2SongAutoMatch } from "@/lib/use-r2-song-auto-match";
 
 import Image from "next/image";
@@ -182,6 +186,18 @@ export default function EditNuggetPage() {
     },
   );
 
+  const nuggetAudioMatchStatus = useR2MediaAutoMatch(
+    "nuggets", originalNugget?.number, form.nuggetAudioUrl,
+    (reference) => setForm((current) => current.nuggetAudioUrl.trim()
+      ? current : { ...current, nuggetAudioUrl: reference }),
+  );
+
+  const imageMatchStatus = useR2MediaAutoMatch(
+    "images", originalNugget?.number, form.image,
+    (reference) => setForm((current) => current.image.trim()
+      ? current : { ...current, image: reference }),
+  );
+
   /* =========================================
      LOAD NUGGET
   ========================================= */
@@ -264,8 +280,7 @@ export default function EditNuggetPage() {
             "",
 
           topic:
-            nugget.topic ||
-            "",
+            displayTopicName(nugget.topic || ""),
 
           tag:
             nugget.tag ||
@@ -461,7 +476,9 @@ export default function EditNuggetPage() {
                 form.title.trim(),
 
               topic:
-                form.topic.trim(),
+                originalNugget && form.topic.trim() === displayTopicName(originalNugget.topic)
+                  ? originalNugget.topic
+                  : form.topic.trim(),
 
               tag:
                 form.tag.trim(),
@@ -1078,10 +1095,12 @@ export default function EditNuggetPage() {
                 bucket="nuggets"
                 value={form.nuggetAudioUrl}
                 onChange={(value) => updateField("nuggetAudioUrl", value)}
+                detectDurationForValue={!form.duration.trim()}
                 onDurationDetected={(duration) =>
                   updateField("duration", duration)
                 }
               />
+              <R2MediaMatchStatus kind="nuggets" status={nuggetAudioMatchStatus} />
             </div>
 
             {/* BOTTOM BUTTONS */}
@@ -1198,6 +1217,8 @@ export default function EditNuggetPage() {
               />
 
               <ImageMediaPicker value={form.image} disabled={saving} onSelect={url => updateField("image", url)} />
+              <R2ImagePicker value={form.image} disabled={saving} onSelect={url => updateField("image", url)} />
+              <R2MediaMatchStatus kind="images" status={imageMatchStatus} />
             </section>
 
             {/* PUBLISHING */}
@@ -1319,7 +1340,7 @@ export default function EditNuggetPage() {
                 {form.tag && (
                   <span className="rounded-full bg-[#E28906]/15 px-2.5 py-1 text-[7px] text-[#E28906]">
                     {
-                      form.tag
+                      displayTopicName(form.tag)
                     }
                   </span>
                 )}
@@ -1327,7 +1348,7 @@ export default function EditNuggetPage() {
                 {form.topic && (
                   <span className="rounded-full bg-[#E28906]/15 px-2.5 py-1 text-[7px] text-[#E28906]">
                     {
-                      form.topic
+                      displayTopicName(form.topic)
                     }
                   </span>
                 )}

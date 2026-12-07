@@ -89,11 +89,11 @@ export default async function TopicDetailPage({
     "/media-placeholder.svg";
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#FAF9F6]">
+    <div className="min-h-screen bn-cream-page bg-[#F5F0E8] text-[#211E19]">
       <Navbar />
 
       <main>
-        <section className="relative min-h-[330px] overflow-hidden border-b border-white/[0.06]">
+        <section className="bn-dark-surface relative min-h-[330px] overflow-hidden border-b border-white/[0.06]">
           <Image
             src={heroImage}
             alt={visibleTopic}
@@ -233,7 +233,7 @@ export default async function TopicDetailPage({
                             : "border-white/10 bg-[#161616] text-white/50 hover:border-[#E28906]/30 hover:text-white"
                         }`}`}
                       >
-                        {segment}
+                        {displayTopicName(segment)}
                       </Link>
                     ))}
                   </div>
@@ -247,7 +247,7 @@ export default async function TopicDetailPage({
               <div>
                 <h2 className="font-serif text-[28px]">
                   {selectedSegment
-                    ? `${selectedSegment} Nuggets`
+                    ? `${displayTopicName(selectedSegment)} Nuggets`
                     : `All ${visibleTopic} Nuggets`}
                 </h2>
 
@@ -297,7 +297,7 @@ export default async function TopicDetailPage({
                     <div className="flex min-h-0 flex-1 flex-col p-5">
                       <div className="flex items-center justify-between gap-3">
                         <span className="min-w-0 line-clamp-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#E28906]">
-                          {nugget.tag}
+                          {displayTopicName(nugget.tag)}
                         </span>
 
                         <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-white/35">

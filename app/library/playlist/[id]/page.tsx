@@ -1,5 +1,6 @@
 "use client";
 
+import { displayTopicName } from "@/lib/topic-display";
 import { API_URL } from "@/lib/api";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -166,7 +167,7 @@ export default function PlaylistDetailPage() {
   }, [playlist]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white">
+    <div className="flex min-h-screen flex-col bn-cream-page bg-[#F5F0E8] text-[#211E19]">
       <Navbar />
 
       <main className="bn-member-library mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
@@ -277,7 +278,7 @@ export default function PlaylistDetailPage() {
 
                         <div className="p-4">
                           <p className="text-[10px] uppercase tracking-[0.12em] text-amber-300">
-                            {nugget.tag}
+                            {displayTopicName(nugget.tag)}
                           </p>
 
                           <Link

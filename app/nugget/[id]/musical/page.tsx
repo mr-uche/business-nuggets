@@ -9,6 +9,7 @@ import NuggetAccessLimitGate from "@/components/NuggetAccessLimitGate";
 
 import {
   getNuggetBySlugFromApi,
+  requiresPremiumNuggetPreview,
   getPublishedNuggets,
   PremiumRequiredError,
   NuggetAccessError,
@@ -17,6 +18,7 @@ import {
   getServerMemberToken,
 } from "@/lib/server-member-token";
 
+import { selectRelatedMusicals } from "@/lib/related-musicals";
 import type { Nugget } from "@/types/nugget";
 
 type MusicalNugget = Nugget & {
@@ -36,6 +38,10 @@ export default async function MusicalPage({
   const { id } = await params;
   const token =
     await getServerMemberToken();
+
+  if (await requiresPremiumNuggetPreview(id, token)) {
+    return <PremiumNuggetGate previewLimit guest={!token} />;
+  }
 
   let nugget: MusicalNugget | null =
     null;
@@ -77,17 +83,7 @@ export default async function MusicalPage({
     notFound();
   }
 
-  const related = nuggets
-    .filter(
-      (item) =>
-        item.slug !==
-          nugget!.slug &&
-        (item.topic ===
-          nugget!.topic ||
-          item.book ===
-            nugget!.book),
-    )
-    .slice(0, 3);
+  const related = selectRelatedMusicals(nugget, nuggets);
 
   const audioSrc =
     nugget.musicalAudioUrl ||
@@ -96,7 +92,7 @@ export default async function MusicalPage({
 
   return (
     <NuggetAccessExpiryGate expiresAt={nugget.accessExpiresAt} durationHours={nugget.accessDurationHours} restored={nugget.accessRestored}>
-    <div className="min-h-screen bg-[#080808] text-[#FAF9F6]">
+    <div className="min-h-screen bn-cream-page bg-[#F5F0E8] text-[#211E19]">
       <Navbar />
 
       <MusicalView
@@ -105,7 +101,7 @@ export default async function MusicalPage({
         related={related}
         audioSrc={audioSrc}
         coverImage={
-          nugget.musicalImage ??
+          nugget.musicalImage || nugget.image ||
           "/media-placeholder.svg"
         }
       />

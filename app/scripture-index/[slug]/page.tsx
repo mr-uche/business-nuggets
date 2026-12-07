@@ -1,3 +1,4 @@
+import { displayTopicName } from "@/lib/topic-display";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -163,7 +164,7 @@ export default async function ScriptureIndexDetailPage({
     `Explore published biblical business wisdom, marketplace principles and practical applications from the book of ${book}.`;
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#FAF9F6]">
+    <div className="min-h-screen bn-cream-page bg-[#F5F0E8] text-[#211E19]">
       <Navbar />
 
       <main>
@@ -274,9 +275,7 @@ export default async function ScriptureIndexDetailPage({
                           </span>
 
                           <span>
-                            {
-                              nugget.topic
-                            }
+                            {displayTopicName(nugget.topic)}
                           </span>
                         </div>
                       </div>

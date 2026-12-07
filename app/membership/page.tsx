@@ -1,5 +1,6 @@
 "use client";
 
+import { displayTopicName } from "@/lib/topic-display";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -87,7 +88,7 @@ export default function MembershipPage() {
 
   return (
     <>
-      <div className="flex min-h-screen flex-col bg-[#080808] text-[#FAF9F6]">
+      <div className="flex min-h-screen flex-col bn-cream-page bg-[#F5F0E8] text-[#211E19]">
         <Navbar />
 
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-10 sm:px-8 lg:px-10 lg:py-12">
@@ -254,7 +255,7 @@ export default function MembershipPage() {
                           <p className="mt-1 text-[14px] text-white/40">
                             {nugget.scriptureRef}
                             {nugget.topic &&
-                              ` • ${nugget.topic}`}
+                              ` • ${displayTopicName(nugget.topic)}`}
                             {nugget.duration &&
                               ` • ${nugget.duration}`}
                           </p>

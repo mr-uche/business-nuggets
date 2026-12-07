@@ -6,10 +6,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { Maximize2, Pause, Play, X } from "lucide-react";
 
@@ -56,8 +59,25 @@ function formatTime(value: number) {
   return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
 }
 
+type StickerPosition = { x: number; y: number };
+
+function clampStickerPosition(position: StickerPosition, element: HTMLElement): StickerPosition {
+  const margin = 8;
+  return {
+    x: Math.max(margin, Math.min(position.x, window.innerWidth - element.offsetWidth - margin)),
+    y: Math.max(margin, Math.min(position.y, window.innerHeight - element.offsetHeight - margin)),
+  };
+}
+
 export default function GlobalAudioPlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const stickerRef = useRef<HTMLElement>(null);
+  const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null);
+  const [stickerPosition, setStickerPosition] = useState<StickerPosition | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const playbackVersion = useRef(0);
+  const [miniQueue, setMiniQueue] = useState<Nugget[]>([]);
+  const [switchingTrack, setSwitchingTrack] = useState(false);
   const [localControlCounts, setLocalControlCounts] = useState<Record<string, number>>({});
   const [track, setTrack] = useState<GlobalAudioTrack | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -71,6 +91,7 @@ export default function GlobalAudioPlayerProvider({ children }: { children: Reac
   const playTrack = useCallback(async (next: GlobalAudioTrack) => {
     const audio = audioRef.current;
     if (!audio || !next.src) return;
+    playbackVersion.current += 1;
     const resolvedSrc = new URL(next.src, window.location.href).href;
     const sameTrack = (audio.currentSrc || audio.src) === resolvedSrc;
     if (!sameTrack) {
@@ -164,6 +185,7 @@ export default function GlobalAudioPlayerProvider({ children }: { children: Reac
   }, []);
 
   const stop = useCallback(() => {
+    playbackVersion.current += 1;
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -183,6 +205,119 @@ export default function GlobalAudioPlayerProvider({ children }: { children: Reac
   }), [track, playing, currentTime, duration, speed, muted, repeat, error, playTrack, togglePlay, seekTo, seek, changeSpeed, toggleMute, toggleRepeat, stop, registerLocalControl]);
 
   const showMiniPlayer = Boolean(track && !localControlCounts[track.src]);
+  useEffect(() => {
+    if (!showMiniPlayer) {
+      dragRef.current = null;
+      setDragging(false);
+      return;
+    }
+    const element = stickerRef.current;
+    if (!element) return;
+    const keepVisible = () => setStickerPosition(current =>
+      current ? clampStickerPosition(current, element) : current
+    );
+    keepVisible();
+    window.addEventListener("resize", keepVisible);
+    const observer = new ResizeObserver(keepVisible);
+    observer.observe(element);
+    return () => {
+      window.removeEventListener("resize", keepVisible);
+      observer.disconnect();
+    };
+  }, [showMiniPlayer]);
+
+  function startStickerDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!event.isPrimary || event.button !== 0 || !stickerRef.current) return;
+    const rect = stickerRef.current.getBoundingClientRect();
+    dragRef.current = { pointerId: event.pointerId, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+    setStickerPosition(clampStickerPosition({ x: rect.left, y: rect.top }, stickerRef.current));
+    event.preventDefault();
+  }
+
+  function moveSticker(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !stickerRef.current) return;
+    setStickerPosition(clampStickerPosition({
+      x: event.clientX - drag.offsetX,
+      y: event.clientY - drag.offsetY,
+    }, stickerRef.current));
+  }
+
+  function endStickerDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function moveStickerWithKeyboard(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    const element = stickerRef.current;
+    if (!element) return;
+    if (event.key === "Home") {
+      event.preventDefault();
+      setStickerPosition(null);
+      return;
+    }
+    const step = event.shiftKey ? 40 : 12;
+    const directions: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const direction = directions[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const rect = element.getBoundingClientRect();
+    setStickerPosition(current => clampStickerPosition({
+      x: (current?.x ?? rect.left) + direction[0],
+      y: (current?.y ?? rect.top) + direction[1],
+    }, element));
+  }
+
+  const miniKind = track?.kind;
+  const miniSlug = track?.slug;
+  useEffect(() => {
+    let active = true;
+    setMiniQueue([]);
+    if (showMiniPlayer && miniKind) {
+      void getPlayableAudioNuggets(miniKind).then(items => {
+        if (active) setMiniQueue(items);
+      }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [showMiniPlayer, miniKind, miniSlug]);
+
+  async function moveMiniTrack(direction: number) {
+    if (!track || switchingTrack) return;
+    const version = playbackVersion.current;
+    setSwitchingTrack(true);
+    try {
+      const available = await getPlayableAudioNuggets(track.kind);
+      if (version !== playbackVersion.current) return;
+      setMiniQueue(available);
+      if (!available.some(item => item.slug !== track.slug)) return;
+      const index = available.findIndex(item => item.slug === track.slug);
+      const next = index < 0 ? available[direction > 0 ? 0 : available.length - 1]
+        : available[(index + direction + available.length) % available.length];
+      if (!next || next.slug === track.slug) return;
+      const src = track.kind === "nugget" ? next.nuggetAudioUrl : next.audioUrl;
+      if (!src) return;
+      await playTrack({
+        src,
+        title: next.title,
+        subtitle: `${next.scriptureRef} · ${displayTopicName(next.topic)}`,
+        slug: next.slug,
+        coverImage: next.image,
+        kind: track.kind,
+        href: `/nugget/${next.slug}/${track.kind === "music" ? "musical" : "audio"}`,
+      });
+    } catch {
+      if (version === playbackVersion.current) setError("Could not load the next available audio. Please try again.");
+    } finally {
+      setSwitchingTrack(false);
+    }
+  }
+
 
   return (
     <GlobalAudioPlayerContext.Provider value={value}>

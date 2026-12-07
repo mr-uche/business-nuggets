@@ -14,6 +14,7 @@ import NuggetAccessLimitGate from "@/components/NuggetAccessLimitGate";
 import NuggetAnalyticsTracker from "@/components/analytics/NuggetAnalyticsTracker";
 import {
   getNuggetBySlugFromApi,
+  requiresPremiumNuggetPreview,
   PremiumRequiredError,
   NuggetAccessError,
 } from "@/lib/nuggets-api";
@@ -29,6 +30,10 @@ export default async function NuggetDetailPage({
   const { id } = await params;
   const token =
     await getServerMemberToken();
+
+  if (await requiresPremiumNuggetPreview(id, token)) {
+    return <PremiumNuggetGate previewLimit guest={!token} />;
+  }
 
   let nugget = null;
 
@@ -61,7 +66,7 @@ export default async function NuggetDetailPage({
 
   return (
     <NuggetAccessExpiryGate expiresAt={nugget.accessExpiresAt} durationHours={nugget.accessDurationHours} restored={nugget.accessRestored} grace={nugget.accessInGrace}>
-    <div className="min-h-screen bg-[#080808] text-[#FAF9F6]">
+    <div className="min-h-screen bg-[#F5F0E8] text-[#211E19]">
      <NuggetAnalyticsTracker nuggetId={nugget.id}/>
       <Navbar />
 
@@ -69,8 +74,8 @@ export default async function NuggetDetailPage({
         {/* HERO */}
         <section className="relative isolate min-h-[350px] overflow-hidden border-b border-white/[0.06]">
           <Image src={nugget.image || "/media-placeholder.svg"} alt="" fill priority sizes="100vw" className="object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#080808]/95 via-[#080808]/75 to-[#080808]/35" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/90 via-transparent to-[#080808]/15" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#080808]/35 via-[#080808]/15 to-[#080808]/5" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/35 via-transparent to-transparent" />
           <div className="relative mx-auto flex min-h-[350px] max-w-[1280px] items-end px-5 pb-12 sm:px-8 lg:px-10">
             <div className="max-w-[950px]">
               <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#E28906]">
@@ -101,62 +106,51 @@ export default async function NuggetDetailPage({
               )}
 
               {/* TABS */}
-              <div className="mt-8 flex gap-7 overflow-x-auto border-b border-white/[0.08]">
+              <div className="mt-8 flex gap-7 overflow-x-auto border-b border-black/15">
                 <Link
                   href={`/nugget/${nugget.slug}`}
-                  className="relative shrink-0 pb-4 text-[13px] font-medium text-[#E28906]"
+                  className="relative shrink-0 pb-4 text-[13px] font-medium text-[#79500A]"
                 >
                   Read Wisdom
 
                   <span className="absolute bottom-0 left-0 h-[2px] w-full bg-[#E28906]" />
                 </Link>
 
-                <Link
-                  href={`/nugget/${nugget.slug}/musical`}
-                  className="shrink-0 pb-4 text-[13px] text-white/45 transition hover:text-[#E28906]"
-                >
-                  Listen Musical
-                </Link>
 
-                <Link
-                  href={`/nugget/${nugget.slug}/audio`}
-                  className="shrink-0 pb-4 text-[13px] text-white/45 transition hover:text-[#E28906]"
-                >
-                  Listen Commentary
-                </Link>
               </div>
 
               {/* KEY PRINCIPLE */}
               <section className="pt-8">
-                <h2 className="bn-nugget-section-title font-serif text-[20px] leading-tight text-[#FAF9F6]">
+                <h2 className="bn-nugget-section-title font-serif text-[20px] leading-tight text-[#211E19]">
                   Key Principles
                 </h2>
 
-                <FormattedNuggetText preview className="mt-4 whitespace-pre-line break-words text-[14px] leading-7 text-white/50" text={nugget.keyPrinciple ||
+                <FormattedNuggetText preview className="mt-4 whitespace-pre-line break-words text-[14px] leading-7 text-[#4F4941]" text={nugget.keyPrinciple ||
                     "Commentary for this Nugget will be added soon."} />
               </section>
 
               {/* MARKETPLACE APPLICATION */}
               {nugget.marketplaceApplication && (
                 <section className="pt-9">
-                  <h2 className="bn-nugget-section-title font-serif text-[20px] leading-tight text-[#FAF9F6]">
+                  <h2 className="bn-nugget-section-title font-serif text-[20px] leading-tight text-[#211E19]">
                     Marketplace Application
                   </h2>
 
-                  <FormattedNuggetText preview className="mt-4 whitespace-pre-line break-words text-[14px] leading-7 text-white/50" text={nugget.marketplaceApplication} />
+                  <FormattedNuggetText preview className="mt-4 whitespace-pre-line break-words text-[14px] leading-7 text-[#4F4941]" text={nugget.marketplaceApplication} />
                 </section>
               )}
 
               <Link
                 href={`/nugget/${nugget.slug}/reader`}
-                className="bn-button mt-8 inline-flex rounded-lg border border-[#E28906]/40 px-5 py-3 text-[13px] font-semibold text-[#E28906] transition hover:bg-[#E28906]/10 hover:text-[#E28906] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E28906]"
+                className="bn-button mt-8 inline-flex rounded-lg border border-[#E28906]/40 px-5 py-3 text-[13px] font-semibold text-[#79500A] transition hover:bg-[#E28906]/10 hover:text-[#79500A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E28906]"
               >
                 Read full teaching →
               </Link>
             </div>
 
             {/* RIGHT ACTIONS */}
-            <aside className="self-start rounded-xl border border-white/10 bg-[#111111] p-5 lg:sticky lg:top-24">
+            <aside className="min-w-0 self-start space-y-3 lg:sticky lg:top-24">
+              <div className="rounded-xl border border-white/10 bg-[#111111] p-5 text-[#f9f5ed]">
               <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#FAF9F6]">
                 Nugget Actions
               </h2>
@@ -176,29 +170,33 @@ export default async function NuggetDetailPage({
   Share Commentary
 </Link>
               </div>
+              </div>
+                <div key={nugget.slug} data-nugget-audio-stack className="grid w-full min-w-0 grid-cols-1 gap-3">
+                  <AudioBar
+                    compact
+                    trackKind="nugget"
+                    title={nugget.title}
+                    subtitle={`${nugget.scriptureRef} · ${displayTopicName(nugget.topic)}`}
+                    audioSrc={nugget.nuggetAudioUrl || null}
+                    slug={nugget.slug}
+                    coverImage={nugget.image}
+                  />
+                  <AudioBar
+                    compact
+                    trackKind="music"
+                    title={nugget.title}
+                    subtitle={`${nugget.scriptureRef} · ${displayTopicName(nugget.topic)}`}
+                    audioSrc={nugget.musicalAudioUrl || nugget.audioUrl || null}
+                    coverImage={nugget.image}
+                    slug={nugget.slug}
+                  />
+                </div>
             </aside>
           </div>
         </section>
       </main>
 
-      <div key={nugget.slug} data-nugget-audio-stack className="sticky bottom-0 z-50 max-h-[50dvh] overflow-y-auto">
-        <AudioBar
-          trackKind="nugget"
-          title={nugget.title}
-          subtitle={`${nugget.scriptureRef} · ${displayTopicName(nugget.topic)}`}
-          audioSrc={nugget.nuggetAudioUrl || null}
-          slug={nugget.slug}
-          coverImage={nugget.image}
-        />
-        <AudioBar
-          trackKind="music"
-          title={nugget.title}
-          subtitle={`${nugget.scriptureRef} · ${displayTopicName(nugget.topic)}`}
-          audioSrc={nugget.audioUrl || null}
-          coverImage={nugget.image}
-          slug={nugget.slug}
-        />
-      </div>
+
     </div>
     </NuggetAccessExpiryGate>
   );
